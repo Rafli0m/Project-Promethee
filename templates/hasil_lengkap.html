@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPK PROMETHEE I – Hasil Lengkap</title>
+    <meta name="description"
+        content="Detail lengkap PROMETHEE I: Matriks Keputusan, Pi(a,b), Flow, Partial Ranking, dan Matriks Relasi.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- HERO -->
+    <div class="hero">
+        <img src="{{ url_for('static', filename='img/hero_banner.png') }}" alt="Hero Banner" class="hero-img">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-tag">Detail Perhitungan</div>
+            <h1 class="hero-title">Hasil <span>Lengkap</span><br>PROMETHEE I</h1>
+            <p class="hero-sub">Seluruh langkah: Matriks Keputusan, Indeks Preferensi, Leaving &amp; Entering Flow,
+                hingga Kesimpulan hasil alternatif.</p>
+        </div>
+        <div class="hero-badges">
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+        </div>
+    </div>
+
+    <div class="page-body">
+
+        <!-- ═══════════════════════════════════════════
+         DATA INPUT — MATRIKS KEPUTUSAN
+         ═══════════════════════════════════════════ -->
+        <div class="section-card">
+            <div class="section-header navy-header">
+                <div class="section-step-num">1</div>
+                <div class="section-header-text">
+                    <h2>Data Input — Matriks Keputusan</h2>
+                    <p>Nilai evaluasi yang digunakan sebagai input perhitungan.</p>
+                </div>
+            </div>
+            <div class="section-body">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Alternatif</th>
+                                {% for k in hasil.nama_kriteria %}
+                                <th>{{ k }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for i in range(hasil.alternatif | length) %}
+                            <tr>
+                                <td>{{ hasil.alternatif[i] }}</td>
+                                {% for val in hasil.matriks[i] %}
+                                <td>{{ val }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="desc" style="margin-top:16px;margin-bottom:0;">
+                    Bobot ternormalisasi: &nbsp;
+                    {% for i in range(hasil.nama_kriteria | length) %}
+                    <span class="badge badge-blue">{{ hasil.nama_kriteria[i] }} = {{ hasil.bobot_norm[i] }}</span>
+                    {% endfor %}
+                </p>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════
+         LANGKAH 2 & 3: TABEL Pi(a,b)
+         ═══════════════════════════════════════════ -->
+        <div class="section-card">
+            <div class="section-header teal-header">
+                <div class="section-step-num">2</div>
+                <div class="section-header-text">
+                    <h2>Indeks Preferensi Multikriteria &Pi;(a, b)</h2>
+                    <p>&Pi;(a,b) = &Sigma; [ w<sub>j</sub> &times; P<sub>j</sub>(a,b) ] &mdash; Fungsi Preferensi
+                        Tipe 1 (Usual): P(d) = 1 jika d &gt; 0, else 0</p>
+                </div>
+            </div>
+            <div class="section-body">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>a \ b</th>
+                                {% for alt in hasil.alternatif %}
+                                <th>{{ alt }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for i in range(hasil.alternatif | length) %}
+                            <tr>
+                                <td>{{ hasil.alternatif[i] }}</td>
+                                {% for j in range(hasil.alternatif | length) %}
+                                <td class="{{ 'diagonal' if hasil.tabel_pi[i][j] == '-' else '' }}">
+                                    {{ hasil.tabel_pi[i][j] }}
+                                </td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════
+         LANGKAH 4: LEAVING & ENTERING FLOW
+         ═══════════════════════════════════════════ -->
+        <div class="section-card">
+            <div class="section-header blue-dark-header">
+                <div class="section-step-num">3</div>
+                <div class="section-header-text">
+                    <h2>Leaving Flow (&Phi;+), Entering Flow (&Phi;−), dan Net Flow (&Phi;)</h2>
+                    <p>&Phi;+(a) = [1/(n-1)] &times; &Sigma; &Pi;(a,b) &nbsp;|&nbsp; &Phi;−(a) = [1/(n-1)]
+                        &times; &Sigma; &Pi;(b,a) &nbsp;|&nbsp; <strong>&Phi;(a) = &Phi;+(a) − &Phi;−(a)</strong>
+                    </p>
+                </div>
+            </div>
+            <div class="section-body">
+
+                <div class="flow-cards">
+                    {% for row in hasil.tabel_flow_sorted %}
+                    <div class="flow-card {% if loop.first %}rank-1{% endif %}">
+                        <div class="alt-name">{{ row.alternatif }}</div>
+                        <div class="phi-plus">{{ row.phi_plus }}</div>
+                        <div class="phi-label">Leaving (&Phi;+)</div>
+                        <div class="phi-minus">{{ row.phi_minus }}</div>
+                        <div class="phi-label">Entering (&Phi;−)</div>
+                        <div class="phi-divider"></div>
+                        <div class="phi-net">{{ row.phi_net }}</div>
+                        <div class="phi-label">Net Flow (&Phi;)</div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="table-wrap" style="margin-top:28px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Alternatif</th>
+                                <th>&Phi;+ (Leaving)</th>
+                                <th>&Phi;− (Entering)</th>
+                                <th>&Phi; (Net)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in hasil.tabel_flow_sorted %}
+                            <tr {% if loop.first %}style="background:#fef9c3;" {% endif %}>
+                                <td style="font-weight:900;color:#1e3a8a;font-size:1rem;">{{ loop.index }}</td>
+                                <td style="font-weight:700;">{{ row.alternatif }}</td>
+                                <td class="positive">{{ row.phi_plus }}</td>
+                                <td class="negative">{{ row.phi_minus }}</td>
+                                <td class="{% if row.phi_net > 0 %}positive{% elif row.phi_net < 0 %}negative{% endif %}"
+                                    style="font-weight:800;">{{ row.phi_net }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══════════════════════════════════════
+             KESIMPULAN
+             ══════════════════════════════════════ -->
+        <div class="section-card">
+            <div class="section-header green-header">
+                <div class="section-step-num">4</div>
+                <div class="section-header-text">
+                    <h2>Kesimpulan &mdash; Hasil Akhir PROMETHEE I</h2>
+                    <p>Rangkuman keputusan berdasarkan Net Flow (&Phi;) dan Partial Ranking antar alternatif.</p>
+                </div>
+            </div>
+            <div class="section-body">
+
+                <!-- Pemenang -->
+                <div style="background:linear-gradient(135deg,#065f46,#059669);border-radius:14px;padding:28px 32px;display:flex;align-items:center;gap:24px;margin-bottom:28px;box-shadow:0 6px 24px rgba(5,150,105,.3);">
+                    <img src="{{ url_for('static', filename='img/icon_ranking.png') }}" alt="Winner"
+                         style="width:72px;height:72px;border-radius:12px;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,.3);">
+                    <div>
+                        <p style="font-size:.8rem;font-weight:700;color:rgba(255,255,255,.7);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px;">Alternatif Terbaik</p>
+                        <p style="font-size:2rem;font-weight:800;color:#fff;line-height:1.1;">{{ hasil.kesimpulan.pemenang }}</p>
+                        <p style="font-size:.92rem;color:rgba(255,255,255,.85);margin-top:6px;">
+                            Net Flow tertinggi: <strong style="color:#6ee7b7;">{{ hasil.kesimpulan.phi_net_terbaik }}</strong>
+                            &nbsp;&mdash;&nbsp; berdasarkan metode PROMETHEE I dengan fungsi preferensi Usual (Tipe 1).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tabel Ranking -->
+                <h3 style="font-size:.95rem;font-weight:700;color:#1e3a8a;margin-bottom:12px;">Ranking Lengkap Berdasarkan Net Flow</h3>
+                <div class="table-wrap" style="margin-bottom:28px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Alternatif</th>
+                                <th>&Phi;+ (Leaving)</th>
+                                <th>&Phi;&minus; (Entering)</th>
+                                <th>&Phi; (Net Flow)</th>
+                                <th>Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in hasil.kesimpulan.ranking_list %}
+                            <tr {% if row.rank == 1 %}style="background:#fef9c3;"{% endif %}>
+                                <td style="font-weight:800;font-size:1.1rem;
+                                    color:{{ '#d97706' if row.rank==1 else ('#6b7280' if row.rank==2 else ('#b45309' if row.rank==3 else '#1e3a8a')) }};">
+                                    {{ row.rank }}
+                                </td>
+                                <td>{{ row.alternatif }}</td>
+                                <td class="positive">{{ row.phi_plus }}</td>
+                                <td class="negative">{{ row.phi_minus }}</td>
+                                <td style="font-weight:800;" class="{% if row.phi_net > 0 %}positive{% elif row.phi_net < 0 %}negative{% endif %}">
+                                    {{ row.phi_net }}
+                                </td>
+                                <td style="font-size:.8rem;color:#64748b;">
+                                    {% if row.rank == 1 %}Alternatif terbaik &mdash; Net Flow tertinggi
+                                    {% elif row.rank == hasil.kesimpulan.ranking_list | length %}Alternatif terlemah &mdash; Net Flow terendah
+                                    {% elif row.phi_net > 0 %}Mendominasi lebih banyak alternatif
+                                    {% elif row.phi_net < 0 %}Lebih banyak didominasi alternatif lain
+                                    {% else %}Net Flow netral{% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Statistik Relasi -->
+                <h3 style="font-size:.95rem;font-weight:700;color:#1e3a8a;margin-bottom:12px;">Statistik Hubungan Antar Alternatif</h3>
+                <p class="desc">Total pasangan: <strong>{{ hasil.kesimpulan.total_pasangan }}</strong></p>
+
+                {% set total = hasil.kesimpulan.total_pasangan %}
+                {% set pct_p = ((hasil.kesimpulan.n_preference   / total * 100) | round(1)) if total > 0 else 0 %}
+                {% set pct_i = ((hasil.kesimpulan.n_indifference / total * 100) | round(1)) if total > 0 else 0 %}
+                {% set pct_r = ((hasil.kesimpulan.n_incomparable / total * 100) | round(1)) if total > 0 else 0 %}
+
+                <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;color:#065f46;margin-bottom:4px;">
+                            <span>Preference (P) &mdash; {{ hasil.kesimpulan.n_preference }} pasangan</span>
+                            <span>{{ pct_p }}%</span>
+                        </div>
+                        <div style="background:#e5e7eb;border-radius:999px;height:10px;overflow:hidden;">
+                            <div style="background:linear-gradient(90deg,#059669,#34d399);height:100%;width:{{ pct_p }}%;border-radius:999px;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;color:#854d0e;margin-bottom:4px;">
+                            <span>Indifference (~) &mdash; {{ hasil.kesimpulan.n_indifference }} pasangan</span>
+                            <span>{{ pct_i }}%</span>
+                        </div>
+                        <div style="background:#e5e7eb;border-radius:999px;height:10px;overflow:hidden;">
+                            <div style="background:linear-gradient(90deg,#d97706,#fbbf24);height:100%;width:{{ pct_i }}%;border-radius:999px;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;color:#991b1b;margin-bottom:4px;">
+                            <span>Incomparability (R) &mdash; {{ hasil.kesimpulan.n_incomparable }} pasangan</span>
+                            <span>{{ pct_r }}%</span>
+                        </div>
+                        <div style="background:#e5e7eb;border-radius:999px;height:10px;overflow:hidden;">
+                            <div style="background:linear-gradient(90deg,#dc2626,#f87171);height:100%;width:{{ pct_r }}%;border-radius:999px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Narasi -->
+                <div style="margin-top:24px;background:#eff6ff;border-left:4px solid #2563eb;border-radius:8px;padding:16px 20px;">
+                    <p style="font-size:.9rem;color:#1e3a8a;line-height:1.8;">
+                        Berdasarkan metode <strong>PROMETHEE I (Partial Ranking)</strong> dengan fungsi preferensi <strong>Usual (Tipe 1)</strong>,
+                        alternatif <strong>{{ hasil.kesimpulan.pemenang }}</strong> merupakan pilihan terbaik dengan
+                        Net Flow tertinggi sebesar <strong>{{ hasil.kesimpulan.phi_net_terbaik }}</strong>.
+                        Dari total <strong>{{ hasil.kesimpulan.total_pasangan }}</strong> pasangan yang dibandingkan,
+                        terdapat <strong>{{ hasil.kesimpulan.n_preference }}</strong> hubungan Preference,
+                        <strong>{{ hasil.kesimpulan.n_indifference }}</strong> hubungan Indifference, dan
+                        <strong>{{ hasil.kesimpulan.n_incomparable }}</strong> hubungan Incomparability.
+                        {% if hasil.kesimpulan.n_incomparable == 0 %}
+                        Tidak ditemukan pasangan yang Incomparable, sehingga seluruh alternatif dapat dibandingkan secara lengkap.
+                        {% else %}
+                        Adanya hubungan Incomparability menunjukkan bahwa PROMETHEE I mendeteksi konflik preferensi pada beberapa pasangan.
+                        {% endif %}
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TOMBOL AKSI -->
+        <div class="btn-row">
+            <a href="{{ url_for('hasil') }}" class="btn btn-detail">
+                ← Ringkasan Flow
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                ↻ Hitung Ulang
+            </a>
+        </div>
+
+        <footer class="page-footer">
+        
+        </footer>
+
+    </div><!-- /page-body -->
+</body>
+</html>

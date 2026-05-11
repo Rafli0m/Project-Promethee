@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPK PROMETHEE I – Input Data</title>
+    <meta name="description" content="Sistem Pendukung Keputusan PROMETHEE I – Partial Ranking dengan input dinamis.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- ════════════════════════════════════════════
+     HERO BANNER
+     ════════════════════════════════════════════ -->
+    <div class="hero">
+        <img src="{{ url_for('static', filename='img/hero_banner.png') }}" alt="Hero Banner" class="hero-img">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-tag">Sistem Pendukung Keputusan</div>
+            <h1 class="hero-title">PROMETHEE <span>I</span><br>Partial Ranking</h1>
+            <p class="hero-sub">Masukkan data alternatif dan kriteria, lalu sistem akan menentukan hubungan preferensi
+                antar alternatif secara otomatis menggunakan metode PROMETHEE I.</p>
+        </div>
+        <div class="hero-badges">
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+            <div class="hero-badge-item"></div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════
+     BODY
+     ════════════════════════════════════════════ -->
+    <div class="page-body">
+
+        {% if error %}
+        <div class="error-box">{{ error }}</div>
+        {% endif %}
+
+        <form id="spk-form" action="{{ url_for('hitung') }}" method="POST">
+
+            <!-- ── LANGKAH 1: Jumlah ── -->
+            <div class="section-card">
+                <div class="section-header">
+                    <div class="section-step-num">1</div>
+                    <div class="section-header-text">
+                        <h2>Tentukan Jumlah Alternatif dan Kriteria</h2>
+                        <p>Atur jumlah alternatif dan kriteria yang akan digunakan dalam perhitungan PROMETHEE I.</p>
+                    </div>
+                </div>
+                <div class="section-body">
+                    <div class="rebuild-bar">
+                        <div class="form-group" style="min-width:160px;">
+                            <label for="n_alt">Jumlah Alternatif</label>
+                            <input type="number" id="n_alt" value="5" min="2" max="20" placeholder="min. 2">
+                        </div>
+                        <div class="form-group" style="min-width:160px;">
+                            <label for="n_krit">Jumlah Kriteria</label>
+                            <input type="number" id="n_krit" value="5" min="1" max="20" placeholder="min. 1">
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="buatForm()">
+                            ↻ &nbsp;Buat Form Input
+                        </button>
+                    </div>
+                    <p class="desc" style="margin-bottom:0;">
+                        <span class="info-pill">💡 Bobot tidak harus berjumlah 1 — sistem akan menormalisasi
+                            otomatis</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- ── LANGKAH 2: Parameter Kriteria ── -->
+            <div class="section-card" id="krit-section" style="display:none;">
+                <div class="section-header teal-header">
+                    <div class="section-step-num">2</div>
+                    <div class="section-header-text">
+                        <h2>Parameter Kriteria</h2>
+                        <p>Masukkan nama, jenis (Benefit/Cost), dan bobot untuk setiap kriteria.</p>
+                    </div>
+                </div>
+                <div class="section-body">
+                    <div class="table-wrap">
+                        <table id="krit-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Nama Kriteria</th>
+                                    <th>Jenis</th>
+                                    <th>Bobot (W)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="krit-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── LANGKAH 3: Nama Alternatif ── -->
+            <div class="section-card" id="alt-section" style="display:none;">
+                <div class="section-header navy-header">
+                    <div class="section-step-num">3</div>
+                    <div class="section-header-text">
+                        <h2>Nama Alternatif</h2>
+                        <p>Beri label untuk setiap alternatif yang akan dibandingkan.</p>
+                    </div>
+                </div>
+                <div class="section-body">
+                    <div class="form-grid" id="alt-inputs" style="margin-bottom:0;"></div>
+                </div>
+            </div>
+
+            <!-- ── LANGKAH 4: Matriks Nilai ── -->
+            <div class="section-card" id="matriks-section" style="display:none;">
+                <div class="section-header blue-dark-header">
+                    <div class="section-step-num">4</div>
+                    <div class="section-header-text">
+                        <h2>Matriks Nilai Evaluasi</h2>
+                        <p>Isi nilai evaluasi setiap alternatif terhadap setiap kriteria.</p>
+                    </div>
+                </div>
+                <div class="section-body">
+                    <div class="table-wrap" id="matriks-wrap"></div>
+                </div>
+            </div>
+
+            <!-- ── HIDDEN COUNTS ── -->
+            <input type="hidden" id="h_n_alt" name="n_alt" value="5">
+            <input type="hidden" id="h_n_krit" name="n_krit" value="5">
+
+            <!-- ── TOMBOL HITUNG ── -->
+            <div class="btn-row" id="btn-hitung" style="display:none;">
+                <button type="submit" class="btn btn-primary">
+                    &nbsp;Hitung PROMETHEE I
+                </button>
+            </div>
+
+        </form>
+
+        <footer class="page-footer">
+        
+        </footer>
+
+    </div><!-- /page-body -->
+
+    <script>
+        const DEFAULT_ALT = ['A1', 'A2', 'A3', 'A4', 'A5'];
+        const DEFAULT_KRIT = ['K1 (IPK)', 'K2 (Penghasilan Ortu)', 'K3 (Tanggungan)', 'K4 (Prestasi)', 'K5 (Semester)'];
+        const DEFAULT_JENIS = ['benefit', 'cost', 'benefit', 'benefit', 'benefit'];
+        const DEFAULT_BOBOT = [0.2, 0.2, 0.2, 0.2, 0.2];
+        const DEFAULT_MAT = [
+            [1, 5, 4, 1, 4], [2, 5, 5, 1, 4], [3, 5, 3, 1, 4], [5, 5, 5, 1, 2], [4, 5, 3, 1, 2]
+        ];
+
+        function buatForm() {
+            const nAlt = parseInt(document.getElementById('n_alt').value) || 3;
+            const nKrit = parseInt(document.getElementById('n_krit').value) || 3;
+
+            document.getElementById('h_n_alt').value = nAlt;
+            document.getElementById('h_n_krit').value = nKrit;
+
+            // ── Kriteria ──
+            const kritBody = document.getElementById('krit-body');
+            kritBody.innerHTML = '';
+            for (let j = 0; j < nKrit; j++) {
+                const nama = DEFAULT_KRIT[j] || `K${j + 1}`;
+                const jenis = DEFAULT_JENIS[j] || 'benefit';
+                const bob = DEFAULT_BOBOT[j] !== undefined ? DEFAULT_BOBOT[j] : (1 / nKrit).toFixed(4);
+                kritBody.innerHTML += `
+                <tr>
+                    <td style="font-weight:800;color:#1e3a8a;">K${j + 1}</td>
+                    <td><input type="text"   name="krit_${j}"  value="${nama}" style="width:200px;"></td>
+                    <td>
+                        <select name="jenis_${j}">
+                            <option value="benefit" ${jenis === 'benefit' ? 'selected' : ''}>Benefit</option>
+                            <option value="cost"    ${jenis === 'cost' ? 'selected' : ''}>Cost</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="bobot_${j}" value="${bob}" placeholder="cth: 0.2" style="width:110px;"></td>
+                </tr>`;
+            }
+            document.getElementById('krit-section').style.display = '';
+
+            // ── Alternatif ──
+            const altDiv = document.getElementById('alt-inputs');
+            altDiv.innerHTML = '';
+            for (let i = 0; i < nAlt; i++) {
+                const nama = DEFAULT_ALT[i] || `A${i + 1}`;
+                altDiv.innerHTML += `
+                <div class="form-group">
+                    <label>Alternatif ${i + 1}</label>
+                    <input type="text" name="alt_${i}" id="alt-name-${i}" value="${nama}" placeholder="Nama alternatif">
+                </div>`;
+            }
+            document.getElementById('alt-section').style.display = '';
+
+            // ── Matriks ──
+            let html = '<table><thead><tr><th>Alternatif</th>';
+            for (let j = 0; j < nKrit; j++) html += `<th>K${j + 1}</th>`;
+            html += '</tr></thead><tbody>';
+            for (let i = 0; i < nAlt; i++) {
+                html += `<tr><td id="mrow-${i}">${DEFAULT_ALT[i] || 'A' + (i + 1)}</td>`;
+                for (let j = 0; j < nKrit; j++) {
+                    const v = (DEFAULT_MAT[i] && DEFAULT_MAT[i][j] !== undefined) ? DEFAULT_MAT[i][j] : 0;
+                    html += `<td><input type="number" name="matriks_${i}_${j}" value="${v}" step="any"></td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table>';
+            document.getElementById('matriks-wrap').innerHTML = html;
+            document.getElementById('matriks-section').style.display = '';
+            document.getElementById('btn-hitung').style.display = '';
+
+            // Live sync nama → label matriks
+            for (let i = 0; i < nAlt; i++) {
+                const inp = document.getElementById(`alt-name-${i}`);
+                if (inp) inp.addEventListener('input', function () {
+                    const lbl = document.getElementById(`mrow-${i}`);
+                    if (lbl) lbl.textContent = this.value || `A${i + 1}`;
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', buatForm);
+        document.getElementById('n_alt').addEventListener('change', buatForm);
+        document.getElementById('n_krit').addEventListener('change', buatForm);
+    </script>
+
+</body>
+
+</html>
